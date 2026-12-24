@@ -1,0 +1,11 @@
+# build artifacts
+velero-manager
+bin/
+dist/
+*.exe
+*.test
+*.out
+
+# local
+.env
+*.log
