@@ -1,6 +1,7 @@
 # go-velero-manager
 
 ![Go](https://img.shields.io/badge/go-%2300ADD8.svg?style=flat&logo=go&logoColor=white) ![GitHub License](https://img.shields.io/github/license/mrtoadie/go-velero-manager) ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/mrtoadie/go-velero-manager/total) ![GitHub Release](https://img.shields.io/github/v/release/mrtoadie/go-velero-manager) ![GitHub Repo stars](https://img.shields.io/github/stars/mrtoadie/go-velero-manager?style=flat&label=Stars)
+[![Last release](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmrtoadie%2Fgo-kubediff%2Fbadges%2Fbadge.json&style=flat-square&logo=github)](https://github.com/mrtoadie/go-kubediff/releases)
 
 Interactive TUI tool for managing [Velero](https://velero.io/) backups in [Kubernetes](https://kubernetes.io/). Built with Go and [huh](https://github.com/charmbracelet/huh).
 

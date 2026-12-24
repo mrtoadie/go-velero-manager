@@ -1,0 +1,60 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please do not paste raw cluster dumps or
+        kubeconfig contents — kubediff snapshots never contain secrets,
+        but double-check before attaching anything.
+  - type: input
+    id: version
+    attributes:
+      label: kubediff version
+      description: Output of `kubediff -version`
+      placeholder: "kubediff v0.4.0"
+    validations:
+      required: true
+  - type: input
+    id: cluster
+    attributes:
+      label: Cluster
+      description: Distribution and version
+      placeholder: "k3s v1.36.3 / minikube v1.27.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: command
+    attributes:
+      label: Command
+      options:
+        - snapshot
+        - diff
+        - timeline
+        - other / help
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What actually happened?
+      description: Paste the relevant terminal output.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. kubediff snapshot -kinds deployments
+        2. kubectl scale ... 
+        3. kubediff snapshot
+        4. kubediff diff

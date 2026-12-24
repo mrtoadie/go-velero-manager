@@ -1,0 +1,40 @@
+name: release-age-badge
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # daily
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compute age since latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          published=$(gh release view --repo "$GITHUB_REPOSITORY" --json publishedAt -q .publishedAt)
+          days=$(( ( $(date -u +%s) - $(date -u -d "$published" +%s) ) / 86400 ))
+          if [ "$days" -eq 0 ]; then msg="today"; else msg="$days day(s) ago"; fi
+          if [ "$days" -le 30 ]; then color="brightgreen"
+          elif [ "$days" -le 90 ]; then color="yellow"
+          else color="orange"; fi
+          printf '{"schemaVersion":1,"label":"last release","message":"%s","color":"%s"}\n' "$msg" "$color" > badge.json
+          cat badge.json
+
+      - name: Push to badges branch
+        run: |
+          git init -q badges
+          cd badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp ../badge.json .
+          git checkout -q -b badges
+          git add badge.json
+          git commit -qm "update badge"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" badges
