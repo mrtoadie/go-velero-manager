@@ -18,12 +18,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          published=$(gh release view --repo "$GITHUB_REPOSITORY" --json publishedAt -q .publishedAt)
-          days=$(( ( $(date -u +%s) - $(date -u -d "$published" +%s) ) / 86400 ))
-          if [ "$days" -eq 0 ]; then msg="today"; else msg="$days day(s) ago"; fi
-          if [ "$days" -le 30 ]; then color="brightgreen"
-          elif [ "$days" -le 90 ]; then color="yellow"
-          else color="orange"; fi
+          published=$(gh release view --repo "$GITHUB_REPOSITORY" --json publishedAt -q .publishedAt 2>/dev/null || true)
+          if [ -z "$published" ]; then
+            msg="none"; color="lightgrey"
+          else
+            age=$(( $(date -u +%s) - $(date -u -d "$published" +%s) ))
+            if [ "$age" -lt 3600 ]; then
+              msg="$(( age / 60 )) min ago"
+            elif [ "$age" -lt 86400 ]; then
+              h=$(( age / 3600 )); msg="$h hour ago"; [ "$h" -ne 1 ] && msg="${h} hours ago"
+            else
+              d=$(( age / 86400 )); msg="$d day ago"; [ "$d" -ne 1 ] && msg="${d} days ago"
+            fi
+            if [ "$d" -gt 90 ] 2>/dev/null; then color="orange"
+            elif [ "$d" -gt 30 ] 2>/dev/null; then color="yellow"
+            else color="brightgreen"; fi
+          fi
           printf '{"schemaVersion":1,"label":"last release","message":"%s","color":"%s"}\n' "$msg" "$color" > badge.json
           cat badge.json
 
