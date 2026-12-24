@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">go-velero-manager</title>
+  <desc id="desc">A terminal menu for Velero backups: three completed backups and one partially failed, with schedules</desc>
+
+  <rect width="1200" height="630" fill="#0d1117"/>
+
+  <radialGradient id="glow" cx="50%" cy="22%" r="45%">
+    <stop offset="0%" stop-color="#58a6ff" stop-opacity="0.08"/>
+    <stop offset="100%" stop-color="#58a6ff" stop-opacity="0"/>
+  </radialGradient>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+
+  <!-- Title -->
+  <text x="600" y="112" text-anchor="middle"
+        font-family="ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, Consolas, monospace"
+        font-size="68" font-weight="bold" fill="#58a6ff">velero-manager</text>
+
+  <!-- Subtitle -->
+  <text x="600" y="158" text-anchor="middle"
+        font-family="ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, Consolas, monospace"
+        font-size="24" fill="#8b949e">backups, without the YAML</text>
+
+  <!-- Menu panel -->
+  <g font-family="ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, Consolas, monospace">
+    <rect x="80" y="200" width="1040" height="300" rx="10" fill="#161b22" stroke="#30363d"/>
+
+    <!-- selected item: huh-style purple bar -->
+    <rect x="108" y="224" width="984" height="38" rx="6" fill="#a371f7" fill-opacity="0.18"/>
+    <text x="128" y="249" font-size="19" fill="#e6edf3">&#9679; Backups</text>
+    <text x="1060" y="249" font-size="19" fill="#8b949e" text-anchor="end">12</text>
+
+    <text x="128" y="293" font-size="19" fill="#e6edf3">&#9675; Schedules</text>
+    <text x="1060" y="293" font-size="19" fill="#8b949e" text-anchor="end">3</text>
+
+    <text x="128" y="333" font-size="19" fill="#e6edf3">&#9675; Restores</text>
+    <text x="1060" y="333" font-size="19" fill="#8b949e" text-anchor="end">1</text>
+
+    <line x1="108" y1="356" x2="1092" y2="356" stroke="#30363d"/>
+
+    <!-- backup rows -->
+    <text x="128" y="390" font-size="17" fill="#3fb950">&#10003; homelab-daily-20261224   Completed   2h ago</text>
+    <text x="128" y="422" font-size="17" fill="#3fb950">&#10003; homelab-daily-20261223   Completed   26h ago</text>
+    <text x="128" y="454" font-size="17" fill="#d29922">&#9888; homelab-manual-20261222  PartiallyFailed  1 item</text>
+    <text x="128" y="486" font-size="17" fill="#3fb950">&#10003; homelab-daily-20261222   Completed   50h ago</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="600" y="548" text-anchor="middle"
+        font-family="ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, Consolas, monospace"
+        font-size="16" fill="#8b949e">backups &#183; schedules &#183; restores</text>
+</svg>
