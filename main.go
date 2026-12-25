@@ -109,22 +109,14 @@ func handleManualBackup() error {
 		return err
 	}
 
-	includes, err := ui.InputField("Included namespaces", "Comma-separated list, leave empty for all", "prod-api,prod-db")
-	if err != nil {
-		return err
-	}
-
-	excludes, err := ui.InputField("Excluded namespaces", "Comma-separated list, leave empty for none", "")
+	excludes, err := ui.InputField("Excluded namespaces", "Comma-separated list, leave empty for none", "kube-system")
 	if err != nil {
 		return err
 	}
 
 	fmt.Printf("\n%sSummary:%s\n", ui.ColYellow, ui.ColReset)
 	fmt.Printf("  Name:       %s\n", backupName)
-	fmt.Printf("  Namespace:  %s\n", namespace)
-	if includes != "" {
-		fmt.Printf("  Included:   %s\n", includes)
-	}
+	fmt.Printf("  Namespace:  %s\n", namespaceLabel(namespace))
 	if excludes != "" {
 		fmt.Printf("  Excluded:   %s\n", excludes)
 	}
@@ -139,7 +131,7 @@ func handleManualBackup() error {
 	}
 
 	fmt.Printf("\n%sCreating backup...%s\n", ui.ColCyan, ui.ColReset)
-	if err := velero.CreateManualBackup(backupName, namespace, includes, excludes); err != nil {
+	if err := velero.CreateManualBackup(backupName, namespace, excludes); err != nil {
 		return err
 	}
 
@@ -191,18 +183,10 @@ func handleCreateSchedule() error {
 		}
 	}
 
-	includes, err := ui.InputField("Included namespaces", "Comma-separated list, leave empty for all", "prod-api,prod-db")
-	if err != nil {
-		return err
-	}
-
 	fmt.Printf("\n%sSummary:%s\n", ui.ColYellow, ui.ColReset)
 	fmt.Printf("  Name:      %s\n", scheduleName)
-	fmt.Printf("  Namespace: %s\n", namespace)
+	fmt.Printf("  Namespace: %s\n", namespaceLabel(namespace))
 	fmt.Printf("  Schedule:  %s\n", cron)
-	if includes != "" {
-		fmt.Printf("  Included:  %s\n", includes)
-	}
 
 	confirmed, err := ui.ConfirmField("Create schedule now?")
 	if err != nil {
@@ -214,12 +198,20 @@ func handleCreateSchedule() error {
 	}
 
 	fmt.Printf("\n%sCreating schedule...%s\n", ui.ColCyan, ui.ColReset)
-	if err := velero.CreateSchedule(scheduleName, cron, namespace, includes); err != nil {
+	if err := velero.CreateSchedule(scheduleName, cron, namespace); err != nil {
 		return err
 	}
 
 	ui.PrintSuccess(fmt.Sprintf("Schedule '%s' created successfully", scheduleName))
 	return nil
+}
+
+// namespaceLabel renders the "all" sentinel for humans
+func namespaceLabel(ns string) string {
+	if ns == "" || ns == "all" {
+		return "all namespaces"
+	}
+	return ns
 }
 
 func handleListSchedules() {

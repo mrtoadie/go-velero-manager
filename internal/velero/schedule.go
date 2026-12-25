@@ -2,6 +2,7 @@
 package velero
 
 import (
+	"fmt"
 	"strings"
 )
 
@@ -42,15 +43,16 @@ func FetchSchedules() ([]Schedule, error) {
 	return schedules, nil
 }
 
-func CreateSchedule(name, cron, namespace, includes string) error {
+func CreateSchedule(name, cron, namespace string) error {
 	args := []string{"schedule", "create", name, "--schedule=" + cron, "-n", VeleroNamespace}
 
-	if includes != "" {
-		args = append(args, "--include-namespaces="+includes)
+	if namespace != "" && namespace != "all" {
+		args = append(args, "--include-namespaces="+namespace)
 	}
 
-	if _, err := executeCommand("velero", args...); err != nil {
-		return err
+	output, err := executeCommand("velero", args...)
+	if err != nil {
+		return fmt.Errorf("schedule create failed: %w, output: %s", err, output)
 	}
 
 	return nil

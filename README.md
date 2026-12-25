@@ -16,19 +16,18 @@ Interactive TUI tool for managing [Velero](https://velero.io/) backups in [Kuber
 - **List schedules** — with active/paused/failed markers
 - **Delete backups** — multi-select with an explicit confirmation step
 
+## Documentation
+
+Wiki: Usage · Safety
+
+→ [Usage](https://github.com/mrtoadie/go-velero-manager/wiki/Usage) — menu, flags and the exact `velero` calls behind it
+→ [Safety](https://github.com/mrtoadie/go-velero-manager/wiki/Safety) — what it touches, what it never touches
+
 ## Requirements
 
 - Linux (amd64 or arm64)
 - `velero` and `kubectl` on `PATH`, plus a working kubeconfig
 - Velero installed in the `velero` namespace
-
-![velero-manager](assets/screenshot_01.png)
-
-## Requirements
-
-- Go 1.19+
-- [Velero](https://velero.io/) installed and configured
-- [Kubernetes](https://kubernetes.io/) cluster access
 
 ## Install
 

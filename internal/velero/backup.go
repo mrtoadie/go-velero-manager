@@ -100,11 +100,12 @@ func FetchBackups(namespaceFilter string) ([]Backup, error) {
 	return backups, nil
 }
 
-func CreateManualBackup(name, namespace, includes, excludes string) error {
+func CreateManualBackup(name, namespace, excludes string) error {
 	args := []string{"backup", "create", name, "-n", VeleroNamespace}
 
-	if includes != "" {
-		args = append(args, "--include-namespaces="+includes)
+	// "all" is the default and needs no flag
+	if namespace != "" && namespace != "all" {
+		args = append(args, "--include-namespaces="+namespace)
 	}
 	if excludes != "" {
 		args = append(args, "--exclude-namespaces="+excludes)
