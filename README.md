@@ -10,10 +10,17 @@ Interactive TUI tool for managing [Velero](https://velero.io/) backups in [Kuber
 
 ## Features
 
-- List all Velero backups with status, errors, warnings
-- Multi-select backups for deletion
-- Confirmation prompt before irreversible deletion
-- Sorted by creation date (newest first)
+- **List backups** — status, age, error and warning counts at a glance
+- **Create manual backups** — pick namespaces by name or take all
+- **Create schedules** — presets for daily/weekly/monthly, or your own cron
+- **List schedules** — with active/paused/failed markers
+- **Delete backups** — multi-select with an explicit confirmation step
+
+## Requirements
+
+- Linux (amd64 or arm64)
+- `velero` and `kubectl` on `PATH`, plus a working kubeconfig
+- Velero installed in the `velero` namespace
 
 ![velero-manager](assets/screenshot_01.png)
 
@@ -25,33 +32,47 @@ Interactive TUI tool for managing [Velero](https://velero.io/) backups in [Kuber
 
 ## Install
 
-```bash
-git clone https://github.com/toadie/velero-manager.git
-cd velero-manager go build -o velero-manager
-./velero-manager
-```
-
-Or run directly:
+### AUR (Arch Linux)
 
 ```bash
-go run main.go
+yay -S velero-manager
 ```
+
+### Release binary
+
+```bash
+curl -LO https://github.com/mrtoadie/go-velero-manager/releases/latest/download/velero-manager-linux-amd64
+chmod +x velero-manager-linux-amd64
+sudo install -Dm755 velero-manager-linux-amd64 /usr/local/bin/velero-manager
+```
+
+On a Raspberry Pi or another arm64 box use the velero-manager-linux-arm64 asset.
+
+### From source
+
+```bash
+git clone https://github.com/mrtoadie/go-velero-manager.git
+cd go-velero-manager
+make build          # binary in bin/velero-manager
+make install        # or: install -Dm755 bin/velero-manager ~/.local/bin/velero-manager
+```
+
+## Usage
+
+```bash
+velero-manager              # main menu
+velero-manager --version    # print the version
+```
+
+The menu is navigated with the arrow keys, Enter confirms, space toggles items in the backup deletion list, Ctrl+C quits.
 
 ---
 
-## 🛡️ Data Handling & Cluster Safety
+## Safety
 
-Everything stays between you and your cluster:
-
-- **Local and explicit** — go-velero-manager performs no network
-  calls except to your Kubernetes API server and the Velero CLI.
-  No telemetry, no analytics, no phone-home, no cloud.
-- **You are the operator** — unlike a pure audit tool, this one
-  _can_ act: creating backups, schedules or deleting old backups
-  happens only after an explicit confirmation in the TUI. Nothing
-  runs on its own, nothing is scheduled by the tool itself, and
-  no backup data passes through it — it talks to Velero, and
-  Velero talks to your storage.
+- Nothing leaves your machine. velero-manager shells out to the velero and kubectl binaries you already have and reads your kubeconfig.
+- Every destructive action asks for confirmation and lists exactly what it is about to touch.
+- Deleting a backup removes it in Velero, including its object storage data — there is no undo.
 
 ---
 

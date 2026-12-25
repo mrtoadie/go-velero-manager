@@ -20,7 +20,7 @@ type Backup struct {
 	Expires     string
 }
 
-// Velero läuft standardmäßig in diesem Namespace
+// Velero runs in this namespace by default
 const VeleroNamespace = "velero"
 
 func executeCommand(name string, args ...string) (string, error) {
@@ -29,18 +29,31 @@ func executeCommand(name string, args ...string) (string, error) {
 	return string(output), err
 }
 
+// parseCreatedTime handles the date formats the velero CLI emits
+func parseCreatedTime(s string) time.Time {
+	layouts := []string{
+		"2006-01-02 15:04:05 -0700 MST",
+		"2006-01-02 15:04:05 -0700",
+		"2006-01-02 15:04:05 MST",
+	}
+	for _, layout := range layouts {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t
+		}
+	}
+	return time.Time{}
+}
+
 func FetchBackups(namespaceFilter string) ([]Backup, error) {
 	args := []string{"backup", "get", "-n", VeleroNamespace}
 
-	// Wenn spezifischer Namespace gefiltert werden soll
+	// Optional namespace filter
 	if namespaceFilter != "" && namespaceFilter != "all" {
 		args = append(args, "--selector", "velero.io/backup-storage-labels.namespace="+namespaceFilter)
 	}
 
 	output, err := executeCommand("velero", args...)
 	if err != nil {
-		fmt.Printf("[DEBUG] velero args: %v\n", args)
-		fmt.Printf("[DEBUG] velero output: %s\n", output)
 		return nil, fmt.Errorf("velero command failed: %w, output: %s", err, output)
 	}
 
@@ -49,7 +62,7 @@ func FetchBackups(namespaceFilter string) ([]Backup, error) {
 
 	re := regexp.MustCompile(`^(\S+)\s+(Completed|Failed|Partial|Pending)\s+(\d+)\s+(\d+)\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s+[+-]\d{4}\s+\w+)\s+(\d+d|\d+h|\d+m|<none>)`)
 
-	for idx, line := range lines {
+	for _, line := range lines {
 		line = strings.TrimSpace(line)
 
 		if line == "" ||
@@ -61,7 +74,6 @@ func FetchBackups(namespaceFilter string) ([]Backup, error) {
 
 		matches := re.FindStringSubmatch(line)
 		if matches == nil {
-			fmt.Printf("[DEBUG Zeile %d] Kein Match für: %s\n", idx, line)
 			continue
 		}
 
@@ -69,31 +81,22 @@ func FetchBackups(namespaceFilter string) ([]Backup, error) {
 		fmt.Sscanf(matches[3], "%d", &errors)
 		fmt.Sscanf(matches[4], "%d", &warnings)
 
-		createdTime, err := time.Parse("2006-01-02 15:04:05 -0700 MST", matches[5])
-		if err != nil {
-			createdTime, err = time.Parse("2006-01-02 15:04:05 -0700 MST", matches[5])
-			if err != nil {
-				fmt.Printf("[DEBUG] Konnte Datum parsen für %s: %v (%s)\n", matches[1], err, matches[5])
-				continue
-			}
-		}
-
 		backups = append(backups, Backup{
 			Name:        matches[1],
 			Status:      matches[2],
 			Errors:      errors,
 			Warnings:    warnings,
 			Created:     matches[5],
-			CreatedTime: createdTime,
+			CreatedTime: parseCreatedTime(matches[5]),
 			Expires:     matches[6],
 		})
 	}
 
+	// Newest first; entries with an unparsable date end up last
 	sort.Slice(backups, func(i, j int) bool {
 		return backups[i].CreatedTime.After(backups[j].CreatedTime)
 	})
 
-	fmt.Printf("[DEBUG] FetchBackups returned %d backups\n", len(backups))
 	return backups, nil
 }
 
@@ -109,8 +112,6 @@ func CreateManualBackup(name, namespace, includes, excludes string) error {
 
 	output, err := executeCommand("velero", args...)
 	if err != nil {
-		fmt.Printf("[DEBUG] CreateBackup args: %v\n", args)
-		fmt.Printf("[DEBUG] CreateBackup output: %s\n", output)
 		return fmt.Errorf("backup create failed: %w, output: %s", err, output)
 	}
 
@@ -122,9 +123,7 @@ func DeleteBackups(names []string) map[string]bool {
 
 	for _, name := range names {
 		args := []string{"backup", "delete", name, "--confirm", "-n", VeleroNamespace}
-		output, err := executeCommand("velero", args...)
-		if err != nil {
-			fmt.Printf("[DEBUG] Delete %s failed: %v, output: %s\n", name, err, output)
+		if _, err := executeCommand("velero", args...); err != nil {
 			results[name] = false
 		} else {
 			results[name] = true

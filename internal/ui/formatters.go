@@ -17,7 +17,10 @@ const (
 )
 
 func FormatBackup(b velero.Backup) string {
-	dateStr := b.CreatedTime.Format("2006-01-02 15:04")
+	dateStr := "-"
+	if !b.CreatedTime.IsZero() {
+		dateStr = b.CreatedTime.Format("2006-01-02 15:04")
+	}
 
 	statusEmoji := "✓"
 	if b.Status == "Failed" {
@@ -36,7 +39,7 @@ func FormatBackup(b velero.Backup) string {
 		warningIndicator = fmt.Sprintf(" WRN:%d", b.Warnings)
 	}
 
-	return fmt.Sprintf("%s | %-35s | %-8s | %s | %s%s%s",
+	return fmt.Sprintf("%s | %-35s | %-8s | %s |%s%s",
 		statusEmoji, b.Name, b.Status, dateStr, errorIndicator, warningIndicator)
 }
 

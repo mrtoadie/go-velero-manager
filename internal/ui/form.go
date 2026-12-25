@@ -11,15 +11,15 @@ func ShowMainMenu() (string, error) {
 	err := huh.NewForm(
 		huh.NewGroup(
 			huh.NewSelect[string]().
-				Title("VELERO MANAGER - Hauptmenü").
-				Description("Wähle eine Aktion:").
+				Title("VELERO MANAGER - Main Menu").
+				Description("Choose an action:").
 				Options(
-					huh.NewOption("📋 Backup-Liste anzeigen", "list"),
-					huh.NewOption("➕ Manuelles Backup erstellen", "manual"),
-					huh.NewOption("⏰ Schedule erstellen", "schedule"),
-					huh.NewOption("📅 Schedules anzeigen", "schedules-list"),
-					huh.NewOption("❌ Backups löschen", "delete"),
-					huh.NewOption("❌ Beenden", "exit"),
+					huh.NewOption("📋 List backups", "list"),
+					huh.NewOption("➕ Create manual backup", "manual"),
+					huh.NewOption("⏰ Create schedule", "schedule"),
+					huh.NewOption("📅 List schedules", "schedules-list"),
+					huh.NewOption("❌ Delete backups", "delete"),
+					huh.NewOption("❌ Quit", "exit"),
 				).
 				Value(&choice),
 		).WithTheme(huh.ThemeBase16()),

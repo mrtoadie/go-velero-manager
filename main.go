@@ -6,14 +6,22 @@ import (
 	"os"
 	"time"
 
-	"github.com/charmbracelet/huh"
 	"velero-manager/internal/ui"
 	"velero-manager/internal/velero"
+
+	"github.com/charmbracelet/huh"
 )
 
-const itemsPerPage = 10
+var version = "dev"
 
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "-version", "--version", "version":
+			fmt.Printf("velero-manager %s\n", version)
+			return
+		}
+	}
 	fmt.Printf("%s=== VELERO-MANAGER ===%s\n", ui.ColBlue, ui.ColReset)
 
 	for {
@@ -49,7 +57,7 @@ func main() {
 			os.Exit(0)
 		}
 
-		fmt.Printf("\n%sDrücke Enter für Hauptmenü...%s\n", ui.ColYellow, ui.ColReset)
+		fmt.Printf("\n%sPress Enter to return to the menu...%s\n", ui.ColYellow, ui.ColReset)
 		fmt.Scanln()
 	}
 }
@@ -57,23 +65,16 @@ func main() {
 func handleListBackups() {
 	backups, err := velero.FetchBackups("")
 	if err != nil {
-		ui.PrintError("Konnte Backups nicht laden: " + err.Error())
+		ui.PrintError("Could not load backups: " + err.Error())
 		return
 	}
-
-	fmt.Printf("[DEBUG] Found %d backups\n", len(backups))
 
 	if len(backups) == 0 {
-		ui.PrintWarning("Keine Backups gefunden")
-
-		// Debug: Zeige raw output
-		fmt.Printf("\n%sDebug: Raw velero output:%s\n", ui.ColYellow, ui.ColReset)
-		rawOutput, _ := velero.ExecuteCommandRaw("velero", "backup", "get")
-		fmt.Println(rawOutput)
+		ui.PrintWarning("No backups found")
 		return
 	}
 
-	ui.PrintHeader(fmt.Sprintf("BACKUP LISTE (%d Backups)", len(backups)))
+	ui.PrintHeader(fmt.Sprintf("BACKUP LIST (%d backups)", len(backups)))
 	fmt.Printf("%s─────────────────────────────────────────────────────────────────────────────%s\n", ui.ColYellow, ui.ColReset)
 	fmt.Printf("%-4s | %-35s | %-8s | %-19s | Errors | Warnings\n", "Sta", "NAME", "STATUS", "CREATED")
 	fmt.Printf("%s─────────────────────────────────────────────────────────────────────────────%s\n\n", ui.ColYellow, ui.ColReset)
@@ -84,21 +85,18 @@ func handleListBackups() {
 }
 
 func handleManualBackup() error {
-	// Get namespaces
 	namespaces, err := velero.FetchNamespaces()
 	if err != nil {
-		return fmt.Errorf("konnte Namespaces nicht abrufen: %v", err)
+		return fmt.Errorf("could not fetch namespaces: %v", err)
 	}
 
-	// Build namespace options
 	nsOpts := make([]huh.Option[string], 0, len(namespaces)+1)
-	nsOpts = append(nsOpts, huh.NewOption("Alle Namespaces (default)", "all"))
+	nsOpts = append(nsOpts, huh.NewOption("All namespaces (default)", "all"))
 	for _, ns := range namespaces {
 		nsOpts = append(nsOpts, huh.NewOption(ns, ns))
 	}
 
-	// Step 1: Backup Name
-	backupName, err := ui.InputField("Backup Name", "Eindeutiger Name für dieses Backup", "backup-"+time.Now().Format("20060102"))
+	backupName, err := ui.InputField("Backup name", "Unique name for this backup", "backup-"+time.Now().Format("20060102"))
 	if err != nil {
 		return err
 	}
@@ -106,153 +104,137 @@ func handleManualBackup() error {
 		backupName = "backup-" + time.Now().Format("20060102-150405")
 	}
 
-	// Step 2: Namespace
-	namespace, err := ui.SelectField("Namespace auswählen", "Welche Namespaces sollen gesichert werden?", nsOpts)
+	namespace, err := ui.SelectField("Select namespace", "Which namespaces should be backed up?", nsOpts)
 	if err != nil {
 		return err
 	}
 
-	// Step 3: Includes (optional)
-	includes, err := ui.InputField("Inklusive Namespaces", "Komma-getrennte Liste, leer für alle", "prod-api,prod-db")
+	includes, err := ui.InputField("Included namespaces", "Comma-separated list, leave empty for all", "prod-api,prod-db")
 	if err != nil {
 		return err
 	}
 
-	// Step 4: Excludes (optional)
-	excludes, err := ui.InputField("Exkludierte Namespaces", "Komma-getrennte Liste, leer für keine", "")
+	excludes, err := ui.InputField("Excluded namespaces", "Comma-separated list, leave empty for none", "")
 	if err != nil {
 		return err
 	}
 
-	// Confirmation
-	fmt.Printf("\n%sZusammenfassung:%s\n", ui.ColYellow, ui.ColReset)
+	fmt.Printf("\n%sSummary:%s\n", ui.ColYellow, ui.ColReset)
 	fmt.Printf("  Name:       %s\n", backupName)
 	fmt.Printf("  Namespace:  %s\n", namespace)
 	if includes != "" {
-		fmt.Printf("  Inklusive:  %s\n", includes)
+		fmt.Printf("  Included:   %s\n", includes)
 	}
 	if excludes != "" {
-		fmt.Printf("  Exkludiert: %s\n", excludes)
+		fmt.Printf("  Excluded:   %s\n", excludes)
 	}
 
-	confirmed, err := ui.ConfirmField("Backup jetzt erstellen?")
+	confirmed, err := ui.ConfirmField("Create backup now?")
 	if err != nil {
 		return err
 	}
 	if !confirmed {
-		fmt.Println("Abgebrochen")
+		fmt.Println("Cancelled")
 		return nil
 	}
 
-	// Execute
-	fmt.Printf("\n%sErstelle Backup...%s\n", ui.ColCyan, ui.ColReset)
-	err = velero.CreateManualBackup(backupName, namespace, includes, excludes)
-	if err != nil {
+	fmt.Printf("\n%sCreating backup...%s\n", ui.ColCyan, ui.ColReset)
+	if err := velero.CreateManualBackup(backupName, namespace, includes, excludes); err != nil {
 		return err
 	}
 
-	ui.PrintSuccess(fmt.Sprintf("Backup '%s' erfolgreich erstellt", backupName))
+	ui.PrintSuccess(fmt.Sprintf("Backup '%s' created successfully", backupName))
 	return nil
 }
 
 func handleCreateSchedule() error {
-	// Get namespaces
 	namespaces, err := velero.FetchNamespaces()
 	if err != nil {
-		return fmt.Errorf("konnte Namespaces nicht abrufen: %v", err)
+		return fmt.Errorf("could not fetch namespaces: %v", err)
 	}
 
-	// Build namespace options
 	nsOpts := make([]huh.Option[string], 0, len(namespaces)+1)
-	nsOpts = append(nsOpts, huh.NewOption("Alle Namespaces (default)", "all"))
+	nsOpts = append(nsOpts, huh.NewOption("All namespaces (default)", "all"))
 	for _, ns := range namespaces {
 		nsOpts = append(nsOpts, huh.NewOption(ns, ns))
 	}
 
-	// Preset schedule options
 	presetOpts := []huh.Option[string]{
-		huh.NewOption("Jeden Tag um 02:00", "0 2 * * *"),
-		huh.NewOption("Jeden Sonntag um 03:00", "0 3 * * 0"),
-		huh.NewOption("Jeden Monat am 1. um 04:00", "0 4 1 * *"),
-		huh.NewOption("Custom Cron", "__custom__"),
+		huh.NewOption("Every day at 02:00", "0 2 * * *"),
+		huh.NewOption("Every Sunday at 03:00", "0 3 * * 0"),
+		huh.NewOption("Monthly on the 1st at 04:00", "0 4 1 * *"),
+		huh.NewOption("Custom cron", "__custom__"),
 	}
 
-	// Step 1: Schedule Name
-	scheduleName, err := ui.InputField("Schedule Name", "Eindeutiger Name für diesen Schedule", "daily-backup")
+	scheduleName, err := ui.InputField("Schedule name", "Unique name for this schedule", "daily-backup")
 	if err != nil {
 		return err
 	}
 	if scheduleName == "" {
-		return fmt.Errorf("Schedule Name ist erforderlich")
+		return fmt.Errorf("schedule name is required")
 	}
 
-	// Step 2: Namespace
-	namespace, err := ui.SelectField("Namespace auswählen", "Welche Namespaces sollen gesichert werden?", nsOpts)
+	namespace, err := ui.SelectField("Select namespace", "Which namespaces should be backed up?", nsOpts)
 	if err != nil {
 		return err
 	}
 
-	// Step 3: Schedule
-	cron, err := ui.SelectField("Zeitplan auswählen", "Wähle einen Preset oder Custom Cron", presetOpts)
+	cron, err := ui.SelectField("Select schedule", "Pick a preset or a custom cron expression", presetOpts)
 	if err != nil {
 		return err
 	}
 
 	if cron == "__custom__" {
-		cron, err = ui.InputField("Cron Ausdruck", "Format: min hour day month weekday", "0 */6 * * *")
+		cron, err = ui.InputField("Cron expression", "Format: min hour day month weekday", "0 */6 * * *")
 		if err != nil {
 			return err
 		}
 	}
 
-	// Step 4: Includes (optional)
-	includes, err := ui.InputField("Inklusive Namespaces", "Komma-getrennte Liste, leer für alle", "prod-api,prod-db")
+	includes, err := ui.InputField("Included namespaces", "Comma-separated list, leave empty for all", "prod-api,prod-db")
 	if err != nil {
 		return err
 	}
 
-	// Confirmation
-	fmt.Printf("\n%sZusammenfassung:%s\n", ui.ColYellow, ui.ColReset)
+	fmt.Printf("\n%sSummary:%s\n", ui.ColYellow, ui.ColReset)
 	fmt.Printf("  Name:      %s\n", scheduleName)
 	fmt.Printf("  Namespace: %s\n", namespace)
 	fmt.Printf("  Schedule:  %s\n", cron)
 	if includes != "" {
-		fmt.Printf("  Inklusive: %s\n", includes)
+		fmt.Printf("  Included:  %s\n", includes)
 	}
 
-	confirmed, err := ui.ConfirmField("Schedule jetzt erstellen?")
+	confirmed, err := ui.ConfirmField("Create schedule now?")
 	if err != nil {
 		return err
 	}
 	if !confirmed {
-		fmt.Println("Abgebrochen")
+		fmt.Println("Cancelled")
 		return nil
 	}
 
-	// Execute
-	fmt.Printf("\n%sErstelle Schedule...%s\n", ui.ColCyan, ui.ColReset)
-	err = velero.CreateSchedule(scheduleName, cron, namespace, includes)
-	if err != nil {
+	fmt.Printf("\n%sCreating schedule...%s\n", ui.ColCyan, ui.ColReset)
+	if err := velero.CreateSchedule(scheduleName, cron, namespace, includes); err != nil {
 		return err
 	}
 
-	ui.PrintSuccess(fmt.Sprintf("Schedule '%s' erfolgreich erstellt", scheduleName))
+	ui.PrintSuccess(fmt.Sprintf("Schedule '%s' created successfully", scheduleName))
 	return nil
 }
 
 func handleListSchedules() {
 	schedules, err := velero.FetchSchedules()
 	if err != nil {
-		ui.PrintError("Konnte Schedules nicht laden: " + err.Error())
+		ui.PrintError("Could not load schedules: " + err.Error())
 		return
 	}
 
 	if len(schedules) == 0 {
-		fmt.Println("Keine Schedules gefunden")
+		ui.PrintWarning("No schedules found")
 		return
 	}
 
-	ui.PrintHeader(fmt.Sprintf("SCHEDULE LISTE (%d Schedules)", len(schedules)))
+	ui.PrintHeader(fmt.Sprintf("SCHEDULE LIST (%d schedules)", len(schedules)))
 	fmt.Printf("%s─────────────────────────────────────────────────────────────────────────────%s\n", ui.ColYellow, ui.ColReset)
 	fmt.Printf("%-4s | %-30s | %-20s | %-15s | %s\n", "Sta", "NAME", "SCHEDULE", "NAMESPACE", "STATUS")
 	fmt.Printf("%s─────────────────────────────────────────────────────────────────────────────%s\n\n", ui.ColYellow, ui.ColReset)
@@ -261,44 +243,35 @@ func handleListSchedules() {
 		fmt.Printf("  %s\n", ui.FormatSchedule(s))
 	}
 
-	fmt.Printf("\n%sLegende:%s ✓=Aktiv ⏸=Deaktiviert ✗=Fehlgeschlagen%s\n", ui.ColYellow, ui.ColReset, ui.ColReset)
+	fmt.Printf("\n%sLegend:%s ✓=Active ⏸=Paused ✗=Failed%s\n", ui.ColYellow, ui.ColReset, ui.ColReset)
 }
 
 func handleDeleteBackups() error {
 	backups, err := velero.FetchBackups("")
 	if err != nil {
-		return fmt.Errorf("konnte Backups nicht laden: %v", err)
+		return fmt.Errorf("could not load backups: %v", err)
 	}
 
 	if len(backups) == 0 {
-		ui.PrintWarning("Keine Backups zum Löschen")
+		ui.PrintWarning("No backups to delete")
 		return nil
 	}
 
-	fmt.Printf("[DEBUG] Building delete options for %d backups\n", len(backups))
-
-	// Build options mit Index
 	opts := make([]huh.Option[int], len(backups))
 	for i, b := range backups {
-		label := ui.FormatBackup(b)
-		opts[i] = huh.NewOption(label, i)
-		fmt.Printf("[DEBUG] Option %d: %s\n", i, b.Name)
+		opts[i] = huh.NewOption(ui.FormatBackup(b), i)
 	}
 
-	// Multi-select ohne Pagination
-	selectedIndices, err := ui.MultiSelectField[int]("Backups auswählen (Space to toggle, Enter wenn fertig)", opts)
+	selectedIndices, err := ui.MultiSelectField[int]("Select backups (space to toggle, enter when done)", opts)
 	if err != nil {
 		return fmt.Errorf("selection error: %w", err)
 	}
 
-	fmt.Printf("[DEBUG] Selected %d backup(s): %v\n", len(selectedIndices), selectedIndices)
-
 	if len(selectedIndices) == 0 {
-		fmt.Println("Keine Backups ausgewählt")
+		fmt.Println("No backups selected")
 		return nil
 	}
 
-	// Collect names
 	var selectedNames []string
 	for _, idx := range selectedIndices {
 		if idx >= 0 && idx < len(backups) {
@@ -306,24 +279,22 @@ func handleDeleteBackups() error {
 		}
 	}
 
-	// Confirmation
-	fmt.Printf("\n%sLöschen von %d Backup(s)?%s\n", ui.ColRed, len(selectedNames), ui.ColReset)
+	fmt.Printf("\n%sDelete %d backup(s)?%s\n", ui.ColRed, len(selectedNames), ui.ColReset)
 	for _, name := range selectedNames {
 		fmt.Printf("  • %s\n", name)
 	}
 	fmt.Println()
 
-	confirmed, err := ui.ConfirmField("Dieser Vorgang kann nicht rückgängig gemacht werden!")
+	confirmed, err := ui.ConfirmField("This action cannot be undone!")
 	if err != nil {
 		return err
 	}
 	if !confirmed {
-		fmt.Println("Abgebrochen")
+		fmt.Println("Cancelled")
 		return nil
 	}
 
-	// Batch deletion
-	fmt.Printf("\n%sLösche Backups...%s\n\n", ui.ColCyan, ui.ColReset)
+	fmt.Printf("\n%sDeleting backups...%s\n\n", ui.ColCyan, ui.ColReset)
 	results := velero.DeleteBackups(selectedNames)
 
 	fmt.Printf("%s─────────────────────────────%s\n", ui.ColYellow, ui.ColReset)
@@ -340,9 +311,9 @@ func handleDeleteBackups() error {
 	}
 
 	if failed == 0 {
-		ui.PrintSuccess(fmt.Sprintf("Alle %d Backups erfolgreich gelöscht", success))
+		ui.PrintSuccess(fmt.Sprintf("All %d backups deleted successfully", success))
 	} else {
-		fmt.Printf("%d/%d erfolgreich, %d fehlgeschlagen\n", success, len(selectedNames), failed)
+		fmt.Printf("%d/%d succeeded, %d failed\n", success, len(selectedNames), failed)
 	}
 
 	return nil

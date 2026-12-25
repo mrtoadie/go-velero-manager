@@ -1,10 +1,8 @@
 name: release
 
-# Trigger: push an annotated tag like v0.1.0
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
 
 permissions:
   contents: write
@@ -14,36 +12,24 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        include:
-          - goos: linux
-            goarch: amd64
-          - goos: linux
-            goarch: arm64
+        goarch: [amd64, arm64]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
-      - name: Set up Go
-        uses: actions/setup-go@v6
+      - uses: actions/setup-go@v6
         with:
-          go-version: "stable"
+          go-version-file: go.mod
 
-      - name: Build binary (${{ matrix.goos }}/${{ matrix.goarch }})
-        env:
-          CGO_ENABLED: "0"
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
         run: |
-          go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" \
-            -o kubediff-${{ matrix.goos }}-${{ matrix.goarch }} .
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} \
+            go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" \
+            -o dist/velero-manager-linux-${{ matrix.goarch }} .
 
-      - name: Compress with UPX
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y upx-ucl
-          upx --best --lzma kubediff-${{ matrix.goos }}-${{ matrix.goarch }}
-
-      - name: Upload release assets
-        uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v2
         with:
-          files: kubediff-*
+          files: dist/velero-manager-linux-${{ matrix.goarch }}

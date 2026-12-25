@@ -2,7 +2,6 @@
 package velero
 
 import (
-	"fmt"
 	"strings"
 )
 
@@ -50,10 +49,7 @@ func CreateSchedule(name, cron, namespace, includes string) error {
 		args = append(args, "--include-namespaces="+includes)
 	}
 
-	output, err := executeCommand("velero", args...)
-	if err != nil {
-		fmt.Printf("[DEBUG] CreateSchedule args: %v\n", args)
-		fmt.Printf("[DEBUG] CreateSchedule output: %s\n", output)
+	if _, err := executeCommand("velero", args...); err != nil {
 		return err
 	}
 
