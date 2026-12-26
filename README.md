@@ -36,6 +36,17 @@ Wiki: [Usage](https://github.com/mrtoadie/go-velero-manager/wiki/Usage) · [Safe
 - `velero` and `kubectl` on `PATH`, plus a working kubeconfig
 - Velero installed in the `velero` namespace
 
+## Tested on
+
+Developed on **Arch Linux** with **k3s** and **minikube** as reference environments.
+
+| Platform | Notes |
+| --- | --- |
+| ![Arch Linux](https://img.shields.io/badge/Arch%20Linux-1793D1?style=flat-square&logo=archlinux&logoColor=white) | Primary development environment (x86_64) |
+| ![minikube](https://img.shields.io/badge/minikube-326CE5?style=flat-square&logo=kubernetes&logoColor=white) | Local single-node testing |
+| ![k3s](https://img.shields.io/badge/k3s-FFC61C?style=flat-square&logo=k3s&logoColor=black) | Multi-node Raspberry Pi 4 cluster |
+| ![Raspberry Pi OS](https://img.shields.io/badge/Raspberry%20Pi%20OS-A22846?style=flat-square&logo=raspberrypi&logoColor=white) | ARM64 / ARMv7 |
+
 ## Install
 
 ### AUR (Arch Linux)
@@ -78,9 +89,6 @@ The menu is navigated with the arrow keys, `Enter` confirms, `space` toggles ite
 - Every destructive action asks for confirmation and lists exactly what it is about to touch.
 - Deleting a backup removes it in Velero, including its object storage data — there is no undo.
 
----
-
-✅ Tested and developed on [Arch Linux](https://archlinux.org/) and a [K3s](https://k3s.io/) cluster
 
 ## License
 
