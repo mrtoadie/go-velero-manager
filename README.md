@@ -164,7 +164,7 @@ Developed on **Arch Linux** with **k3s** and **minikube** as reference environme
 - **Filters happen before diffing.** `-kind` and `-namespace` narrow the object sets inside the diff, so added/removed/changed stay consistent. A cluster-scoped `namespaces` object passes a namespace filter when its own name matches (e.g. `-namespace test3` reports the namespace itself being deleted).
 - **Reports are static files.** The HTML renderer builds one document with inline CSS and escaped values (`html.EscapeString`) — no template runtime, no JavaScript, no external resources.
 
-## 🛡️ Data Handling & Cluster Safety
+## Data Handling & Cluster Safety
 
 Everything stays on your machine:
 
