@@ -14,12 +14,13 @@ func ShowMainMenu() (string, error) {
 				Title("VELERO MANAGER - Main Menu").
 				Description("Choose an action:").
 				Options(
-					huh.NewOption("📋 List backups", "list"),
-					huh.NewOption("➕ Create manual backup", "manual"),
-					huh.NewOption("⏰ Create schedule", "schedule"),
-					huh.NewOption("📅 List schedules", "schedules-list"),
-					huh.NewOption("❌ Delete backups", "delete"),
-					huh.NewOption("❌ Quit", "exit"),
+					huh.NewOption("○ List backups", "list"),
+					huh.NewOption("○ Create manual backup", "manual"),
+					huh.NewOption("○ Create schedule", "schedule"),
+					huh.NewOption("○ List schedules", "schedules-list"),
+					huh.NewOption("○ Backup details", "detail"),
+					huh.NewOption("○ Delete backups", "delete"),
+					huh.NewOption("○ Quit", "exit"),
 				).
 				Value(&choice),
 		).WithTheme(huh.ThemeBase16()),

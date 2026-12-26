@@ -133,3 +133,21 @@ func DeleteBackups(names []string) map[string]bool {
 
 	return results
 }
+
+// DescribeBackup returns the full `velero backup describe` output for one backup
+func DescribeBackup(name string) (string, error) {
+	output, err := executeCommand("velero", "backup", "describe", name, "--details", "-n", VeleroNamespace)
+	if err != nil {
+		return "", fmt.Errorf("backup describe failed: %w, output: %s", err, output)
+	}
+	return output, nil
+}
+
+// BackupLogs returns the velero log output for one backup
+func BackupLogs(name string) (string, error) {
+	output, err := executeCommand("velero", "backup", "logs", name, "-n", VeleroNamespace)
+	if err != nil {
+		return "", fmt.Errorf("backup logs failed: %w, output: %s", err, output)
+	}
+	return output, nil
+}

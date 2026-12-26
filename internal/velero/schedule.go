@@ -2,44 +2,64 @@
 package velero
 
 import (
+	"encoding/json"
 	"fmt"
-	"strings"
 )
 
 type Schedule struct {
-	Name      string
-	Cron      string
-	Template  string
-	Namespace string
-	Status    string
+	Name       string
+	Status     string
+	Schedule   string
+	Created    string
+	TTL        string
+	LastBackup string
+}
+
+type scheduleList struct {
+	Items []struct {
+		Metadata struct {
+			Name              string `json:"name"`
+			CreationTimestamp string `json:"creationTimestamp"`
+		} `json:"metadata"`
+		Spec struct {
+			Schedule string `json:"schedule"`
+			Template struct {
+				TTL string `json:"ttl"`
+			} `json:"template"`
+		} `json:"spec"`
+		Status struct {
+			Phase      string `json:"phase"`
+			LastBackup string `json:"lastBackup"`
+		} `json:"status"`
+	} `json:"items"`
 }
 
 func FetchSchedules() ([]Schedule, error) {
-	output, err := executeCommand("velero", "schedule", "get", "-n", VeleroNamespace)
+	output, err := executeCommand("velero", "schedule", "get", "-n", VeleroNamespace, "-o", "json")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("velero schedule get failed: %w, output: %s", err, output)
 	}
 
-	var schedules []Schedule
-	lines := strings.Split(strings.TrimSpace(output), "\n")
-
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "NAME") || strings.HasPrefix(line, "<none>") {
-			continue
-		}
-
-		parts := strings.Fields(line)
-		if len(parts) >= 4 {
-			schedules = append(schedules, Schedule{
-				Name:     parts[0],
-				Cron:     parts[1],
-				Template: parts[2],
-				Status:   parts[3],
-			})
-		}
+	var list scheduleList
+	if err := json.Unmarshal([]byte(output), &list); err != nil {
+		return nil, fmt.Errorf("could not parse schedule list: %w", err)
 	}
 
+	schedules := make([]Schedule, 0, len(list.Items))
+	for _, it := range list.Items {
+		status := it.Status.Phase
+		if status == "" {
+			status = "Pending"
+		}
+		schedules = append(schedules, Schedule{
+			Name:       it.Metadata.Name,
+			Status:     status,
+			Schedule:   it.Spec.Schedule,
+			Created:    it.Metadata.CreationTimestamp,
+			TTL:        it.Spec.Template.TTL,
+			LastBackup: it.Status.LastBackup,
+		})
+	}
 	return schedules, nil
 }
 
