@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"velero-manager/internal/velero"
+	"github.com/mrtoadie/go-velero-manager/internal/velero"
 )
 
 const maxProblems = 15

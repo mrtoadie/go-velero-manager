@@ -8,8 +8,8 @@ import (
 	"sort"
 	"time"
 
-	"velero-manager/internal/ui"
-	"velero-manager/internal/velero"
+	"github.com/mrtoadie/go-velero-manager/internal/ui"
+	"github.com/mrtoadie/go-velero-manager/internal/velero"
 
 	"github.com/charmbracelet/huh"
 )

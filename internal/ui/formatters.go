@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"velero-manager/internal/velero"
+	"github.com/mrtoadie/go-velero-manager/internal/velero"
 )
 
 // kube-tools family palette (256-color, same as kubediff/clustercheck)
