@@ -1,4 +1,4 @@
-module go-velero-manager
+module github.com/mrtoadie/go-velero-manager
 
 go 1.26.5
 
