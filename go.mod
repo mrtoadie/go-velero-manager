@@ -1,4 +1,4 @@
-module velero-manager
+module go-velero-manager
 
 go 1.26.5
 
